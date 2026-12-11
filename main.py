@@ -196,6 +196,7 @@ class Bot:
         self.mint_cost = {}
         self.loss_streak = 0
         self.closed = 0
+        self.last_entry_slot = -10 ** 9
 
     # -- protocol ---------------------------------------------------------
     def on_hello(self, msg):
@@ -486,16 +487,16 @@ class Bot:
         net_flow = flow["buy_sol"] - flow["sell_sol"]
 
         # Thresholds relax modestly when the 20-mint pace slips.
-        min_buyers = 5 if pressure < 0.35 else (4 if pressure < 0.7 else 3)
-        min_share = 0.68 - 0.10 * pressure
-        min_trades = 10 if pressure < 0.5 else 8
+        min_buyers = 6 if pressure < 0.35 else (5 if pressure < 0.7 else 4)
+        min_share = 0.72 - 0.12 * pressure
+        min_trades = 12 if pressure < 0.5 else 9
         if flow["buyers"] < min_buyers or flow["trades"] < min_trades:
             return None
         if buy_share < min_share:
             return None
-        if flow["largest_buyer_share"] > 0.48:
+        if flow["largest_buyer_share"] > 0.42:
             return None                      # one whale is not broad demand
-        if net_flow < 350_000_000:           # under 0.35 SOL net inflow
+        if net_flow < 500_000_000:           # under 0.5 SOL net inflow
             return None
         recent_total = recent["buy_sol"] + recent["sell_sol"]
         if recent_total > 0 and recent["sell_sol"] > 0.55 * recent_total:
@@ -507,7 +508,7 @@ class Bot:
         if not past or past <= 0:
             return None
         momentum = state.price / past - 1.0
-        if momentum < 0.03 - 0.02 * pressure:
+        if momentum < 0.05 - 0.03 * pressure:
             return None                      # not actually rising
         if momentum > 1.15:
             return None                      # parabolic: late, fees + dump risk
@@ -559,6 +560,14 @@ class Bot:
         if frac >= 0.93:
             return orders                    # never force late bad trades
         pressure = self.pace_pressure()
+        # Entry cooldown + pace cap: fees punish churn, and racing far ahead
+        # of the 20-mint pace only buys weaker setups earlier than needed.
+        cooldown = 60 if pressure > 0.6 else 150
+        if self.slot - self.last_entry_slot < cooldown:
+            return orders
+        distinct = len(self.bought_filled | set(self.account_tokens))
+        if frac < 0.8 and distinct > 22.0 * frac + 8:
+            return orders
         pending_buy = self.pending_mints("buy")
         open_count = len(self.account_tokens) + len(pending_buy)
         room = self.max_positions - open_count
@@ -607,6 +616,7 @@ class Bot:
             })
             self.pending[client_id] = (mint, "buy", self.slot)
             self.traded.add(mint)
+            self.last_entry_slot = self.slot
             budget -= size
         return orders
 
