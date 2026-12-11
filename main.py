@@ -472,7 +472,7 @@ class Bot:
         if state.complete or state.price <= 0:
             return None
         reserve = state.real_reserve
-        if reserve < 2_200_000_000:          # under ~2.2 SOL real: too thin
+        if reserve < 3_500_000_000:          # under ~3.5 SOL real: too thin
             return None
         if reserve > 78 * LAMPORTS:          # nearly complete: upside capped
             return None
@@ -487,16 +487,16 @@ class Bot:
         net_flow = flow["buy_sol"] - flow["sell_sol"]
 
         # Thresholds relax modestly when the 20-mint pace slips.
-        min_buyers = 6 if pressure < 0.35 else (5 if pressure < 0.7 else 4)
-        min_share = 0.72 - 0.12 * pressure
-        min_trades = 12 if pressure < 0.5 else 9
+        min_buyers = 7 if pressure < 0.35 else (5 if pressure < 0.7 else 4)
+        min_share = 0.75 - 0.15 * pressure
+        min_trades = 14 if pressure < 0.5 else 9
         if flow["buyers"] < min_buyers or flow["trades"] < min_trades:
             return None
         if buy_share < min_share:
             return None
         if flow["largest_buyer_share"] > 0.42:
             return None                      # one whale is not broad demand
-        if net_flow < 500_000_000:           # under 0.5 SOL net inflow
+        if net_flow < 750_000_000:           # under 0.75 SOL net inflow
             return None
         recent_total = recent["buy_sol"] + recent["sell_sol"]
         if recent_total > 0 and recent["sell_sol"] > 0.55 * recent_total:
@@ -508,9 +508,9 @@ class Bot:
         if not past or past <= 0:
             return None
         momentum = state.price / past - 1.0
-        if momentum < 0.05 - 0.03 * pressure:
+        if momentum < 0.07 - 0.04 * pressure:
             return None                      # not actually rising
-        if momentum > 1.15:
+        if momentum > 0.95:
             return None                      # parabolic: late, fees + dump risk
         # Still near its short-window high: not buying a falling knife.
         # (Window peak, not all-time: a mint that pumped an hour ago and is
@@ -529,8 +529,8 @@ class Bot:
             + 0.5 * min(1.0, reserve / (25 * LAMPORTS))
             - 0.8 * flow["largest_buyer_share"]
         )
-        desired = int((0.030 + 0.020 * max(0.0, score - 2.4)) * LAMPORTS)
-        desired = max(20_000_000, min(130_000_000, desired))
+        desired = int((0.024 + 0.016 * max(0.0, score - 2.4)) * LAMPORTS)
+        desired = max(16_000_000, min(95_000_000, desired))
         return score, desired
 
     def insurance_candidate(self, state):
