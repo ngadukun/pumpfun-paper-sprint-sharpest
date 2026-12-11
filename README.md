@@ -9,7 +9,7 @@ sprint. Most pump.fun tokens die and round-trip fees eat small edges, so the
 bot only buys clear setups: broad distinct-buyer pressure, buy flow
 dominating sell flow, price rising over a short slot window but not yet
 parabolic, and a real reserve deep enough that each order stays well under
-the per-order reserve cap. Positions are small (roughly 0.02–0.13 SOL scaled
+the per-order reserve cap. Positions are small (roughly 0.02–0.10 SOL scaled
 by signal strength and reserve), at most five at once, never re-entered once
 traded, and paced so at least twenty distinct mints are round-tripped across
 the six hours when opportunities allow. Exits are fast and mechanical:
